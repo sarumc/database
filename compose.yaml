@@ -40,7 +40,7 @@ services:
     volumes:
       - "${PWD}/backup:/backup"
       - "${PWD}/.docker/scripts/backup-sec.sh:/backup-sec.sh"
-    command: /bin/sh -c "crontab -l | { cat; echo '0 0 * * SUN /.docker/scripts/backup-sec.sh'; } | crontab - && cron -f"
+    command: /bin/sh -c "crontab -l | { cat; echo '0 0 * * * /.docker/scripts/backup-sec.sh'; } | crontab - && cron -f"
 
   # migrations:
     # image: migrate/migrate:latest
