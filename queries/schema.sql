@@ -9,7 +9,7 @@ USE saru_mariadb;
 -- Each player has :
     -- a unique id,
     -- name,
-    -- rank,
+    -- role,
     -- banana count.
 -- The player can be connected or not, and may have a discord_name.
 -- Each player can have a cosmetic_id and scenario_id associated with them, which are foreign keys to the cosmetic and scenario tables.
@@ -22,7 +22,7 @@ CREATE TABLE player (
 
     # Player Information
     name VARCHAR(50) NOT NULL,
-    rank INT NOT NULL,
+    role INT NOT NULL,
     banana INT NOT NULL,
 
     # Link system
@@ -39,7 +39,7 @@ CREATE TABLE player (
     UNIQUE (discord_name),
 
     # Check constraints
-    CHECK(rank >= 0 AND rank <= 10)
+    CHECK(role >= 0 AND role <= 10)
 );
 
 -- Ban Table: This table stores information about each ban.
@@ -155,7 +155,7 @@ CREATE TABLE penality (
 
     # Report Information
     reason VARCHAR(255) NOT NULL,
-    createdAt DATE NOT NULL
+    expiration_date DATE NOT NULL
 );
 
 -- Friend Table: This table stores information about each friendship.
@@ -166,6 +166,7 @@ CREATE TABLE friend (
     player_id INT NOT NULL,
     friend_id INT NOT NULL,
 
+    # Friendship information
     createdAt DATE NOT NULL,
 
     # Primary key
@@ -257,7 +258,7 @@ ALTER TABLE report
 -- This mean that each warn is associated with a player (who is warned) and a mod (who made the warning).
 ALTER TABLE warn
     ADD CONSTRAINT fk_warn_player_id FOREIGN KEY (player_id) REFERENCES player(id);
-    ADD CONSTRAINT fk_warn_mod_id FOREIGN KEY (mod_id) REFERENCES player(id);
+    # ADD CONSTRAINT fk_warn_mod_id FOREIGN KEY (mod_id) REFERENCES player(id);
 
 -- The penality has one foreign key, player_id.
 -- The key player_id reference the id in the player table.
@@ -283,3 +284,89 @@ ALTER TABLE cosmetic
 -- This means that each scenario is associated with a player (who owns the scenario).
 ALTER TABLE scenario
     ADD CONSTRAINT fk_player_id FOREIGN KEY (player_id) REFERENCES player(id);
+
+############################################
+################# TRIGGERS #################
+############################################
+
+CREATE TRIGGER check_ban_expirationDate
+BEFORE INSERT
+    ON ban FOR EACH ROW
+BEGIN
+    IF NEW.expiration_date < CURRENT_DATE THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Cannot insert past dates';
+    END IF;
+END;
+
+CREATE TRIGGER check_hierarchy_respect_onBan
+BEFORE INSERT
+    ON ban FOR EACH ROW
+BEGIN
+    DECLARE bannedPlayerRank INT;
+    DECLARE banningModRank INT;
+
+    SELECT role INTO bannedPlayerRank FROM player WHERE id = NEW.player_id;
+    SELECT role INTO banningModRank FROM player WHERE id = NEW.mod_id;
+
+    IF bannedPlayerRank IS NOT NULL AND banningModRank IS NOT NULL AND banningModRank <= bannedPlayerRank THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Banning player must have higher compared to the banned player';
+    END IF;
+END;
+
+CREATE TRIGGER check_mute_expirationDate
+BEFORE INSERT
+    ON mute FOR EACH ROW
+BEGIN
+    IF NEW.expiration_date < CURRENT_DATE THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Cannot insert past dates';
+    END IF;
+END;
+
+CREATE TRIGGER check_hierarchy_respect_onMute
+BEFORE INSERT
+    ON mute FOR EACH ROW
+BEGIN
+    DECLARE mutedPlayerRank INT;
+    DECLARE mutingModRank INT;
+
+    SELECT role INTO mutedPlayerRank FROM player WHERE id = NEW.player_id;
+    SELECT role INTO mutingModRank FROM player WHERE id = NEW.mod_id;
+
+    IF mutedPlayerRank IS NOT NULL AND mutingModRank IS NOT NULL AND mutingModRank <= mutedPlayerRank THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Muting player must have higher compared to the banned player';
+    END IF;
+END;
+
+CREATE TRIGGER check_report_date
+BEFORE INSERT
+    ON report FOR EACH ROW
+BEGIN
+    IF NEW.createdAt < CURRENT_DATE THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Cannot insert past dates';
+    END IF;
+END;
+
+CREATE TRIGGER check_warn_date
+BEFORE INSERT
+    ON warn FOR EACH ROW
+BEGIN
+    IF NEW.createdAt < CURRENT_DATE THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Cannot insert past dates';
+    END IF;
+END;
+
+CREATE TRIGGER check_penality_date
+BEFORE INSERT
+    ON penality FOR EACH ROW
+BEGIN
+    IF NEW.expiration_date < CURRENT_DATE THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Cannot insert past dates';
+    END IF;
+END;
