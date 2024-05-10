@@ -258,7 +258,7 @@ ALTER TABLE report
 -- This mean that each warn is associated with a player (who is warned) and a mod (who made the warning).
 ALTER TABLE warn
     ADD CONSTRAINT fk_warn_player_id FOREIGN KEY (player_id) REFERENCES player(id);
-    ADD CONSTRAINT fk_warn_mod_id FOREIGN KEY (mod_id) REFERENCES player(id);
+    # ADD CONSTRAINT fk_warn_mod_id FOREIGN KEY (mod_id) REFERENCES player(id);
 
 -- The penality has one foreign key, player_id.
 -- The key player_id reference the id in the player table.
@@ -370,24 +370,3 @@ BEGIN
         SET MESSAGE_TEXT = 'Cannot insert past dates';
     END IF;
 END;
-
-/**
- * Is it really necessary to check if a friendShip already exists since we have a unicity constraints on (player_id, friend_id) ??
- *
- * CREATE TRIGGER check_friendship_already_exists
- * BEFORE INSERT
- *     on friend FOR EACH ROW
- * BEGIN
- *     DECLARE friendshipCount INT;
- *
- *     SELECT COUNT(*) INTO friendshipCount
- *     FROM friend
- *     WHERE (player_id = NEW.player_id AND friend_id = NEW.friend_id)
- *         OR (player_id = NEW.player_id AND friend_id = NEW.player_id);
- *
- *     IF friendshipCount > 0 THEN
- *         SIGNAL SQLSTATE '45000'
- *         SET MESSAGE_TEXT = 'Frienship already exists';
- *     END IF;
- * END;
- */
