@@ -30,7 +30,7 @@ services:
 
     volumes:
       - "${PWD}/queries/:/docker-entrypoint-initdb.d"
-      - "${PWD}/data:/var/lib/mysql"
+      - "${PWD}/data/${DB_NAME}/*:/var/lib/mysql"
 
   backup:
     build:
@@ -40,7 +40,13 @@ services:
     volumes:
       - "${PWD}/backup:/backup"
       - "${PWD}/.docker/scripts/backup-sec.sh:/backup-sec.sh"
+<<<<<<< Updated upstream
     command: /bin/sh -c "crontab -l | { cat; echo '0 0 * * SUN /.docker/scripts/backup-sec.sh'; } | crontab - && cron -f"
+=======
+
+    # "no crontab for root" error ????
+    command: /bin/sh -c "crontab -l | { cat; echo '0 0 * * * /.docker/scripts/backup-sec.sh'; } | crontab - && cron -f -L 15"
+>>>>>>> Stashed changes
 
   # migrations:
     # image: migrate/migrate:latest
