@@ -9,7 +9,7 @@ USE saru_mariadb;
 -- Each player has :
     -- a unique id,
     -- name,
-    -- rank,
+    -- role,
     -- banana count.
 -- The player can be connected or not, and may have a discord_name.
 -- Each player can have a cosmetic_id and scenario_id associated with them, which are foreign keys to the cosmetic and scenario tables.
@@ -22,7 +22,7 @@ CREATE TABLE player (
 
     # Player Information
     name VARCHAR(50) NOT NULL,
-    rank INT NOT NULL,
+    role INT NOT NULL,
     banana INT NOT NULL,
 
     # Link system
@@ -39,7 +39,7 @@ CREATE TABLE player (
     UNIQUE (discord_name),
 
     # Check constraints
-    CHECK(rank >= 0 AND rank <= 10)
+    CHECK(role >= 0 AND role <= 10)
 );
 
 -- Ban Table: This table stores information about each ban.
@@ -155,7 +155,7 @@ CREATE TABLE penality (
 
     # Report Information
     reason VARCHAR(255) NOT NULL,
-    createdAt DATE NOT NULL
+    expiration_date DATE NOT NULL
 );
 
 -- Friend Table: This table stores information about each friendship.
@@ -166,6 +166,7 @@ CREATE TABLE friend (
     player_id INT NOT NULL,
     friend_id INT NOT NULL,
 
+    # Friendship information
     createdAt DATE NOT NULL,
 
     # Primary key
@@ -283,3 +284,110 @@ ALTER TABLE cosmetic
 -- This means that each scenario is associated with a player (who owns the scenario).
 ALTER TABLE scenario
     ADD CONSTRAINT fk_player_id FOREIGN KEY (player_id) REFERENCES player(id);
+
+############################################
+################# TRIGGERS #################
+############################################
+
+CREATE TRIGGER check_ban_expirationDate
+BEFORE INSERT
+    ON ban FOR EACH ROW
+BEGIN
+    IF NEW.expiration_date < CURRENT_DATE THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Cannot insert past dates';
+    END IF;
+END;
+
+CREATE TRIGGER check_hierarchy_respect_onBan
+BEFORE INSERT
+    ON ban FOR EACH ROW
+BEGIN
+    DECLARE bannedPlayerRank INT;
+    DECLARE banningModRank INT;
+
+    SELECT role INTO bannedPlayerRank FROM player WHERE id = NEW.player_id;
+    SELECT role INTO banningModRank FROM player WHERE id = NEW.mod_id;
+
+    IF bannedPlayerRank IS NOT NULL AND banningModRank IS NOT NULL AND banningModRank <= bannedPlayerRank THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Banning player must have higher compared to the banned player';
+    END IF;
+END;
+
+CREATE TRIGGER check_mute_expirationDate
+BEFORE INSERT
+    ON mute FOR EACH ROW
+BEGIN
+    IF NEW.expiration_date < CURRENT_DATE THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Cannot insert past dates';
+    END IF;
+END;
+
+CREATE TRIGGER check_hierarchy_respect_onMute
+BEFORE INSERT
+    ON mute FOR EACH ROW
+BEGIN
+    DECLARE mutedPlayerRank INT;
+    DECLARE mutingModRank INT;
+
+    SELECT role INTO mutedPlayerRank FROM player WHERE id = NEW.player_id;
+    SELECT role INTO mutingModRank FROM player WHERE id = NEW.mod_id;
+
+    IF mutedPlayerRank IS NOT NULL AND mutingModRank IS NOT NULL AND mutingModRank <= mutedPlayerRank THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Muting player must have higher compared to the banned player';
+    END IF;
+END;
+
+CREATE TRIGGER check_report_date
+BEFORE INSERT
+    ON report FOR EACH ROW
+BEGIN
+    IF NEW.createdAt < CURRENT_DATE THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Cannot insert past dates';
+    END IF;
+END;
+
+CREATE TRIGGER check_warn_date
+BEFORE INSERT
+    ON warn FOR EACH ROW
+BEGIN
+    IF NEW.createdAt < CURRENT_DATE THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Cannot insert past dates';
+    END IF;
+END;
+
+CREATE TRIGGER check_penality_date
+BEFORE INSERT
+    ON penality FOR EACH ROW
+BEGIN
+    IF NEW.expiration_date < CURRENT_DATE THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Cannot insert past dates';
+    END IF;
+END;
+
+/**
+ * Is it really necessary to check if a friendShip already exists since we have a unicity constraints on (player_id, friend_id) ??
+ *
+ * CREATE TRIGGER check_friendship_already_exists
+ * BEFORE INSERT
+ *     on friend FOR EACH ROW
+ * BEGIN
+ *     DECLARE friendshipCount INT;
+ *
+ *     SELECT COUNT(*) INTO friendshipCount
+ *     FROM friend
+ *     WHERE (player_id = NEW.player_id AND friend_id = NEW.friend_id)
+ *         OR (player_id = NEW.player_id AND friend_id = NEW.player_id);
+ *
+ *     IF friendshipCount > 0 THEN
+ *         SIGNAL SQLSTATE '45000'
+ *         SET MESSAGE_TEXT = 'Frienship already exists';
+ *     END IF;
+ * END;
+ */
