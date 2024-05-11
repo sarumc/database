@@ -186,16 +186,34 @@ CREATE TABLE friend (
 CREATE TABLE cosmetic (
     # Identification
     id INT AUTO_INCREMENT PRIMARY KEY,
-
-    # Affected players
-    player_id INT NOT NULL,
-
     # Cosmetic information
     name VARCHAR(50) NOT NULL,
     price INT NOT NULL,
 
+    # Special information
+    type INT NOT NULL,
+    rarity INT NOT NULL,
+
     # Check constraints
     CHECK (price >= 0)
+);
+
+CREATE TABLE cosmetic_type (
+    # Identification
+    id INT AUTO_INCREMENT PRIMARY KEY,
+
+    label ENUM('HAT', 'PARTICLE', 'CAPE') NOT NULL
+);
+
+CREATE TABLE cosmetic_rarity (
+    # Identification
+    id INT AUTO_INCREMENT PRIMARY KEY,
+
+    label ENUM(
+        'COMMON', 'MEDIUM', 'RARE', 'EPIC', 'LEGENDARY',
+        'SANTA', 'HALLOWEEN', 'ANNIVERSARY',
+        'BETA'
+    ) NOT NULL
 );
 
 -- Scenario Table: This table stores information about each scenario.
@@ -208,9 +226,6 @@ CREATE TABLE cosmetic (
 CREATE TABLE scenario (
     # Identification
     id INT AUTO_INCREMENT PRIMARY KEY,
-
-    # Affected players
-    player_id INT NOT NULL,
 
     # Scenario information
     name VARCHAR(50) NOT NULL,
@@ -277,13 +292,8 @@ ALTER TABLE friend
 -- The player_id references the id in the player table.
 -- This means that each cosmetic item is associated with a player (who owns the item).
 ALTER TABLE cosmetic
-    ADD CONSTRAINT fk_cosmetic_player_id FOREIGN KEY (player_id) REFERENCES player(id);
-
--- The scenario table has one foreign key, player_id.
--- The player_id references the id in the player table.
--- This means that each scenario is associated with a player (who owns the scenario).
-ALTER TABLE scenario
-    ADD CONSTRAINT fk_player_id FOREIGN KEY (player_id) REFERENCES player(id);
+    ADD CONSTRAINT fk_cosmetic_type_id FOREIGN KEY (type) REFERENCES cosmetic_type(id),
+    ADD CONSTRAINT fk_cosmetic_rarity_id FOREIGN KEY (rarity) REFERENCES cosmetic_rarity(id);
 
 ############################################
 ################# TRIGGERS #################
