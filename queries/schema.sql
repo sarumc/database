@@ -60,7 +60,7 @@ CREATE TABLE ban (
 
     # Ban information
     reason VARCHAR(255) NOT NULL,
-    expiration_date DATE NOT NULL,
+    expiration_date TIMESTAMP NOT NULL,
 
     # Check constraints
     CHECK (player_id != mod_id)
@@ -84,7 +84,7 @@ CREATE TABLE mute (
 
     # Mute information
     reason VARCHAR(255) NOT NULL,
-    expiration_date DATE NOT NULL,
+    expiration_date TIMESTAMP NOT NULL,
 
     # Check constraints
     CHECK (player_id != mod_id)
@@ -108,7 +108,7 @@ CREATE TABLE report (
 
     # Report information
     reason VARCHAR(255) NOT NULL,
-    createdAt DATE NOT NULL,
+    createdAt TIMESTAMP NOT NULL,
 
     # Check constraints
     CHECK (player_id != victim_id)
@@ -133,7 +133,7 @@ CREATE TABLE warn
 
     # Report Information
     reason VARCHAR(255) NOT NULL,
-    createdAt DATE NOT NULL,
+    createdAt TIMESTAMP NOT NULL,
 
     # Check constraints
     CHECK (player_id != mod_id)
@@ -155,7 +155,7 @@ CREATE TABLE penality (
 
     # Report Information
     reason VARCHAR(255) NOT NULL,
-    expiration_date DATE NOT NULL
+    expiration_date TIMESTAMP NOT NULL
 );
 
 -- Friend Table: This table stores information about each friendship.
@@ -167,7 +167,7 @@ CREATE TABLE friend (
     friend_id INT NOT NULL,
 
     # Friendship information
-    createdAt DATE NOT NULL,
+    createdAt TIMESTAMP NOT NULL,
 
     # Primary key
     PRIMARY KEY (player_id, friend_id),
@@ -257,8 +257,8 @@ ALTER TABLE report
 -- Both player_id and mod_id is reference the id in the player table.
 -- This mean that each warn is associated with a player (who is warned) and a mod (who made the warning).
 ALTER TABLE warn
-    ADD CONSTRAINT fk_warn_player_id FOREIGN KEY (player_id) REFERENCES player(id);
-    # ADD CONSTRAINT fk_warn_mod_id FOREIGN KEY (mod_id) REFERENCES player(id);
+    ADD CONSTRAINT fk_warn_player_id FOREIGN KEY (player_id) REFERENCES player(id),
+    ADD CONSTRAINT fk_warn_mod_id FOREIGN KEY (mod_id) REFERENCES player(id);
 
 -- The penality has one foreign key, player_id.
 -- The key player_id reference the id in the player table.
