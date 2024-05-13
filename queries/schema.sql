@@ -17,7 +17,7 @@ CREATE TABLE IF NOT EXISTS player (
     banana INT NULL DEFAULT 0,
 
     # Unique constraints
-    UNIQUE (name)
+    UNIQUE (name, ip)
 );
 
 CREATE TABLE IF NOT EXISTS link (
@@ -332,19 +332,7 @@ BEGIN
     END IF;
 END;
 
-CREATE TRIGGER set_default_price_before_update
-BEFORE UPDATE ON scenario
-FOR EACH ROW
-BEGIN
-   CASE NEW.rarity
-        WHEN 'COMMON' THEN SET NEW.price = 0;
-        WHEN 'RARE' THEN SET NEW.price = 150;
-        WHEN 'EPIC' THEN SET NEW.price = 250;
-        WHEN 'LEGENDARY' THEN SET NEW.price = 1000;
-
-        WHEN 'EVENT' THEN SET NEW.price = -1; -- Set to any default value for 'EVENT'
-    END CASE;
-END;
+# ToDo : need to handle update on scenarios
 
 DELIMITER //
 
@@ -357,18 +345,118 @@ BEGIN
     DECLARE scenario_cursor CURSOR FOR SELECT id FROM scenario WHERE rarity = 'COMMON';
     DECLARE CONTINUE HANDLER FOR NOT FOUND SET done = TRUE;
 
-    OPEN scenario_cursor;
+    IF NEW.role IS NOT NULL THEN
+        OPEN scenario_cursor;
 
-    read_loop: LOOP
-        FETCH scenario_cursor INTO scenario_id;
-        IF done THEN
-            LEAVE read_loop;
-        END IF;
-        INSERT INTO user_scenario (player_id, scenario_id)
-        VALUES (NEW.id, scenario_id);
-    END LOOP;
+        read_loop: LOOP
+            FETCH scenario_cursor INTO scenario_id;
+            IF done THEN
+                LEAVE read_loop;
+            END IF;
+            INSERT INTO user_scenario (player_id, scenario_id)
+            VALUES (NEW.id, scenario_id);
+        END LOOP;
 
-    CLOSE scenario_cursor;
+        CLOSE scenario_cursor;
+    END IF;
+END;//
+
+DELIMITER ;
+
+DELIMITER //
+
+CREATE TRIGGER assign_free_scenarios_after_updating_player
+AFTER UPDATE ON player
+FOR EACH ROW
+BEGIN
+    DECLARE done INT DEFAULT FALSE;
+    DECLARE scenario_id INT;
+    DECLARE scenario_cursor CURSOR FOR SELECT id FROM scenario WHERE rarity = 'COMMON';
+    DECLARE CONTINUE HANDLER FOR NOT FOUND SET done = TRUE;
+
+    IF NEW.role IS NOT NULL THEN
+        OPEN scenario_cursor;
+
+        read_loop: LOOP
+            FETCH scenario_cursor INTO scenario_id;
+            IF done THEN
+                LEAVE read_loop;
+            END IF;
+            INSERT INTO user_scenario (player_id, scenario_id)
+            VALUES (NEW.id, scenario_id);
+        END LOOP;
+
+        CLOSE scenario_cursor;
+    END IF;
+END;//
+
+DELIMITER ;
+
+DELIMITER //
+
+CREATE TRIGGER delete_user_scenario_after_demote_role_to_guest
+AFTER UPDATE ON player
+FOR EACH ROW
+BEGIN
+    IF NEW.role IS NULL THEN
+        DELETE user_scenario
+        FROM user_scenario
+        INNER JOIN scenario ON user_scenario.scenario_id = scenario.id
+        WHERE user_scenario.player_id = NEW.id AND scenario.rarity = 'COMMON';
+    END IF;
+END;//
+
+DELIMITER ;
+
+DELIMITER //
+
+CREATE TRIGGER assign_common_scenario_to_all_ranked_players
+AFTER INSERT ON scenario
+FOR EACH ROW
+BEGIN
+    DECLARE done INT DEFAULT FALSE;
+    DECLARE player_id INT;
+    DECLARE player_cursor CURSOR FOR SELECT id FROM player WHERE role IS NOT NULL;
+    DECLARE CONTINUE HANDLER FOR NOT FOUND SET done = TRUE;
+
+    IF NEW.rarity = 'COMMON' THEN
+        OPEN player_cursor;
+
+        read_loop: LOOP
+            FETCH player_cursor INTO player_id;
+            IF done THEN
+                LEAVE read_loop;
+            END IF;
+            INSERT INTO user_scenario (player_id, scenario_id)
+            VALUES (player_id, NEW.id);
+        END LOOP;
+
+        CLOSE player_cursor;
+    END IF;
 END; //
 
 DELIMITER ;
+
+############################################
+################## EVENTS ##################
+############################################
+
+SET GLOBAL event_scheduler = ON;
+
+CREATE EVENT IF NOT EXISTS delete_expired_bans
+ON SCHEDULE EVERY 1 DAY
+STARTS CURRENT_DATE
+DO
+    DELETE FROM saru_db_mc.ban WHERE expiration_date < CURRENT_DATE;
+
+CREATE EVENT IF NOT EXISTS delete_expired_mutes
+ON SCHEDULE EVERY 1 DAY
+STARTS CURRENT_DATE
+DO
+    DELETE FROM saru_db_mc.mute WHERE expiration_date < CURRENT_DATE;
+
+CREATE EVENT IF NOT EXISTS delete_expired_penalities
+ON SCHEDULE EVERY 1 DAY
+STARTS CURRENT_DATE
+DO
+    DELETE FROM saru_db_mc.penality WHERE expiration_date < CURRENT_DATE;
