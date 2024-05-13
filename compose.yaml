@@ -4,7 +4,7 @@ services:
   database:
     restart: always
     image: mariadb:latest
-    container_name: database
+    container_name: ${DB_NAME}
 
     environment:
       MARIADB_USER: ${DB_USER}

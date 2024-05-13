@@ -1,299 +1,234 @@
-CREATE DATABASE IF NOT EXISTS saru_mariadb;
-USE saru_mariadb;
+CREATE DATABASE IF NOT EXISTS saru_db_mc;
+USE saru_db_mc;
 
 ############################################
 ################## TABLES ##################
 ############################################
 
--- Player Table: This table stores information about each player.
--- Each player has :
-    -- a unique id,
-    -- name,
-    -- role,
-    -- banana count.
--- The player can be connected or not, and may have a discord_name.
--- Each player can have a cosmetic_id and scenario_id associated with them, which are foreign keys to the cosmetic and scenario tables.
--- Each player can also have a friend_id, which is a foreign key to the player table itself.
-CREATE TABLE player (
+CREATE TABLE IF NOT EXISTS player (
     # Identification
-    id INT AUTO_INCREMENT PRIMARY KEY,
+    id INT AUTO_INCREMENT PRIMARY KEY NOT NULL,
     uuid VARCHAR(36) NOT NULL,
     ip VARCHAR(15) NOT NULL,
 
     # Player Information
     name VARCHAR(50) NOT NULL,
-    role INT NOT NULL,
-    banana INT NOT NULL,
-
-    # Link system
-    connected BOOLEAN NOT NULL,
-    discord_name VARCHAR(50) NULL,
-
-    # Specific features
-    cosmetic_id INT NULL,
-    scenario_id INT NULL,
-    friend_id INT NULL,
+    role ENUM('Booster', 'Partner', 'VIP', 'MVP', 'Monkey', 'Helper', 'Moderator', 'Team', 'Admin') NULL,
+    banana INT NULL DEFAULT 0,
 
     # Unique constraints
-    UNIQUE (name),
-    UNIQUE (discord_name),
-
-    # Check constraints
-    CHECK(role >= 0 AND role <= 10)
+    UNIQUE (name)
 );
 
--- Ban Table: This table stores information about each ban.
--- Each ban has :
-    -- a unique id,
-    -- a player_id (the player who is banned),
-    -- a mod_id (the moderator who issued the ban),
-    -- a reason for the ban,
-    -- an expiration_date for the ban.
--- The player_id and mod_id are foreign keys to the player table.
-CREATE TABLE ban (
+CREATE TABLE IF NOT EXISTS link (
+	# Identification
+    player_id INT PRIMARY KEY NOT NULL,
+
+    # Linked information
+	discord_name VARCHAR(25) NOT NULL,
+	connected BOOLEAN NULL DEFAULT FALSE,
+
+    # UC constraint
+    UNIQUE(discord_name)
+);
+
+CREATE TABLE IF NOT EXISTS ban (
     # Identification
-    id INT AUTO_INCREMENT PRIMARY KEY,
+    id INT AUTO_INCREMENT PRIMARY KEY NOT NULL,
 
     # Affected players
     player_id INT NOT NULL,
     mod_id INT NOT NULL,
 
     # Ban information
-    reason VARCHAR(255) NOT NULL,
+    type ENUM('CHEAT', 'BAN WAVE', 'DISRESPECTFUL BEHAVIOUR') NOT NULL,
+    reason VARCHAR(255) NULL DEFAULT 'No reason provided',
     expiration_date TIMESTAMP NOT NULL,
 
     # Check constraints
     CHECK (player_id != mod_id)
 );
 
--- Mute Table: This table stores information about each mute.
--- Each mute has :
-    -- a unique id,
-    -- a player_id (the player who is muted),
-    -- a mod_id (the moderator who issued the mute),
-    -- a reason for the mute,
-    -- an expiration_date for the mute.
--- The player_id and mod_id are foreign keys to the player table.
-CREATE TABLE mute (
+CREATE TABLE IF NOT EXISTS mute (
     # Identification
-    id INT AUTO_INCREMENT PRIMARY KEY,
+    id INT AUTO_INCREMENT PRIMARY KEY NOT NULL,
 
     # Affected players
     player_id INT NOT NULL,
     mod_id INT NOT NULL,
 
     # Mute information
-    reason VARCHAR(255) NOT NULL,
+    type ENUM(
+        'FLOOD', 'SPAM', 'THREATS', 'FULL MAJ',
+        'DISRESPECTFUL BEHAVIOUR', 'REVEAL YOURSELF'
+    ) NOT NULL,
+    reason VARCHAR(255) NULL DEFAULT 'No reason provided',
     expiration_date TIMESTAMP NOT NULL,
 
     # Check constraints
     CHECK (player_id != mod_id)
 );
 
--- Report Table: This table stores information about each report.
--- Each report has :
-    -- a unique id,
-    -- a player_id (the player who is reported),
-    -- a victim_id (the player who made the report),
-    -- a reason for the report,
-    -- the creation date of the report.
--- The player_id and victim_id are foreign keys to the player table.
-CREATE TABLE report (
+CREATE TABLE IF NOT EXISTS report (
     # Identification
-    id INT AUTO_INCREMENT PRIMARY KEY,
+    id INT AUTO_INCREMENT PRIMARY KEY NOT NULL,
 
     # Affected players
     player_id INT NOT NULL,
     victim_id INT NOT NULL,
 
     # Report information
-    reason VARCHAR(255) NOT NULL,
-    createdAt TIMESTAMP NOT NULL,
+    type ENUM(
+        'TEXT ABUSE', 'VOICE ABUSE', 'OFFENSIVE NAME', 'THREATS', 'DISRESPECTFUL BEHAVIOUR',
+        'CHEATING', 'ABUSING GLITCHES', 'BOTTING'
+    ) NOT NULL,
+    reason VARCHAR(255) NULL DEFAULT 'No reason provided',
+    createdAt TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP,
 
     # Check constraints
     CHECK (player_id != victim_id)
 );
 
--- Warn Table: This table stores information about each warn.
--- Each report has :
-    -- a unique id,
-    -- a player_id (the player who receive the warn),
-    -- a mod_id (the moderator who made the warn),
-    -- a reason for the report,
-    -- the creation date of the report.
--- The player_id and mod_id are foreign keys to the player table.
-CREATE TABLE warn
+CREATE TABLE IF NOT EXISTS warn
 (
     # Identification
-    id INT AUTO_INCREMENT PRIMARY KEY,
+    id INT AUTO_INCREMENT PRIMARY KEY NOT NULL,
 
     # Affected players
     player_id INT NOT NULL,
     mod_id INT NOT NULL,
 
     # Report Information
-    reason VARCHAR(255) NOT NULL,
-    createdAt TIMESTAMP NOT NULL,
+    reason VARCHAR(255) NULL DEFAULT 'No reason provided',
+    createdAt TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP,
 
     # Check constraints
     CHECK (player_id != mod_id)
 );
 
--- Penality Table: This table stores information about each penality.
--- Each penality has :
-    -- a unique id,
-    -- a player_id (the player who receive the penality),
-    -- a reason for the penality,
-    -- an expiration date for the penality.
--- The player_id is a foreign key to the player table.
-CREATE TABLE penality (
+CREATE TABLE IF NOT EXISTS penality (
     # Identification
-    id INT AUTO_INCREMENT PRIMARY KEY,
+    id INT AUTO_INCREMENT PRIMARY KEY NOT NULL,
 
     # Affected players
     player_id INT NOT NULL,
 
     # Report Information
-    reason VARCHAR(255) NOT NULL,
-    expiration_date TIMESTAMP NOT NULL
+    type ENUM (
+        'DC AFTER FIGHT', 'DIG DOWN', 'TOWER', 'LEAVE GAME', 'AFK', 'REVEAL YOURSELF'
+    ) NOT NULL,
+    reason VARCHAR(255) NULL DEFAULT 'No reason provided',
+    expiration_date TIMESTAMP NULL
 );
 
--- Friend Table: This table stores information about each friendship.
--- Each record in the table represents a friendship between two players, identified by player_id and friend_id.
--- Both player_id and friend_id are foreign keys to the player table.
-CREATE TABLE friend (
+CREATE TABLE IF NOT EXISTS user_friendship (
     # Affected players
     player_id INT NOT NULL,
     friend_id INT NOT NULL,
 
     # Friendship information
-    createdAt TIMESTAMP NOT NULL,
+    createdAt TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP,
 
     # Primary key
     PRIMARY KEY (player_id, friend_id),
 
     # Check constraints
-    CHECK (player_id != friend_id)
+    CHECK(player_id != friend_id)
 );
 
--- Cosmetic Table: This table stores information about each cosmetic item.
--- Each cosmetic item has :
-    -- a unique id,
-    -- a player_id (the player who owns the item),
-    -- a name,
-    -- a price.
--- The player_id is a foreign key to the player table.
-CREATE TABLE cosmetic (
+CREATE TABLE IF NOT EXISTS cosmetic (
     # Identification
-    id INT AUTO_INCREMENT PRIMARY KEY,
+    id INT AUTO_INCREMENT PRIMARY KEY NOT NULL,
+
     # Cosmetic information
     name VARCHAR(50) NOT NULL,
-    price INT NOT NULL,
+    price INT NULL,
 
     # Special information
-    type INT NOT NULL,
-    rarity INT NOT NULL,
+    type ENUM('HAT', 'PARTICLE', 'CAPE') NOT NULL,
+    rarity ENUM(
+        'COMMON', 'MEDIUM', 'RARE', 'EPIC', 'LEGENDARY',
+        'SANTA', 'HALLOWEEN', 'ANNIVERSARY',
+        'BETA', 'HOME_MADE'
+    ) NULL DEFAULT 'COMMON',
+
+    UNIQUE(name),
 
     # Check constraints
     CHECK (price >= 0)
 );
 
-CREATE TABLE cosmetic_type (
-    # Identification
-    id INT AUTO_INCREMENT PRIMARY KEY,
+CREATE TABLE IF NOT EXISTS user_cosmetic (
+    player_id INT NOT NULL,
+    cosmetic_id INT NOT NULL,
 
-    label ENUM('HAT', 'PARTICLE', 'CAPE') NOT NULL
+    PRIMARY KEY (player_id, cosmetic_id)
 );
 
-CREATE TABLE cosmetic_rarity (
+CREATE TABLE IF NOT EXISTS scenario (
     # Identification
-    id INT AUTO_INCREMENT PRIMARY KEY,
-
-    label ENUM(
-        'COMMON', 'MEDIUM', 'RARE', 'EPIC', 'LEGENDARY',
-        'SANTA', 'HALLOWEEN', 'ANNIVERSARY',
-        'BETA'
-    ) NOT NULL
-);
-
--- Scenario Table: This table stores information about each scenario.
--- Each scenario has :
-    -- a unique id,
-    -- a player_id (the player who owns the scenario),
-    -- a name,
-    -- a price.
--- The player_id is a foreign key to the player table.
-CREATE TABLE scenario (
-    # Identification
-    id INT AUTO_INCREMENT PRIMARY KEY,
+    id INT AUTO_INCREMENT PRIMARY KEY NOT NULL,
 
     # Scenario information
     name VARCHAR(50) NOT NULL,
-    price INT NOT NULL,
+    price INT NULL,
+
+    # Special information
+    rarity ENUM(
+        'COMMON', 'RARE', 'EPIC', 'LEGENDARY', 'EVENT'
+    ) NULL DEFAULT 'COMMON',
+
+    UNIQUE (name),
 
     # Check constraints
     CHECK (price >= 0)
+);
+
+CREATE TABLE IF NOT EXISTS user_scenario (
+    # Identification
+    player_id INT NOT NULL,
+    scenario_id INT NOT NULL,
+
+    PRIMARY KEY (player_id, scenario_id)
 );
 
 ############################################
 ############### FOREIGN KEYS ###############
 ############################################
 
--- The player table has two foreign keys, cosmetic_id and scenario_id.
--- The cosmetic_id references the id in the cosmetic table.
--- The scenario_id references the id in the scenario table.
--- This means that each player can have a cosmetic item and a scenario associated with them.
-ALTER TABLE player
-    ADD CONSTRAINT fk_cosmetic_id FOREIGN KEY (cosmetic_id) REFERENCES cosmetic(id),
-    ADD CONSTRAINT fk_scenario_id FOREIGN KEY (scenario_id) REFERENCES scenario(id);
+ALTER TABLE link
+    ADD CONSTRAINT fk_link_player_id FOREIGN KEY (player_id) REFERENCES player(id);
 
--- The ban table has two foreign keys, player_id and mod_id.
--- Both player_id and mod_id reference the id in the player table.
--- This means that each ban is associated with a player (who is banned) and a moderator (who issued the ban).
 ALTER TABLE ban
     ADD CONSTRAINT fk_ban_player_id FOREIGN KEY (player_id) REFERENCES player(id),
     ADD CONSTRAINT fk_ban_mod_id FOREIGN KEY (mod_id) REFERENCES player(id);
 
--- The mute table also has two foreign keys, player_id and mod_id.
--- Both player_id and mod_id reference the id in the player table.
--- This means that each mute is associated with a player (who is muted) and a moderator (who issued the mute).
 ALTER TABLE mute
     ADD CONSTRAINT fk_mute_player_id FOREIGN KEY (player_id) REFERENCES player(id),
     ADD CONSTRAINT fk_mute_mod_id FOREIGN KEY (mod_id) REFERENCES player(id);
 
--- The report table has two foreign keys, player_id and victim_id.
--- Both player_id and victim_id reference the id in the player table.
--- This means that each report is associated with a player (who made the report) and a victim (who is reported).
 ALTER TABLE report
     ADD CONSTRAINT fk_report_player_id FOREIGN KEY (player_id) REFERENCES player(id),
     ADD CONSTRAINT fk_report_victim_id FOREIGN KEY (victim_id) REFERENCES player(id);
 
--- The warn table has two foreign keys, player_id and mod_id.
--- Both player_id and mod_id is reference the id in the player table.
--- This mean that each warn is associated with a player (who is warned) and a mod (who made the warning).
 ALTER TABLE warn
     ADD CONSTRAINT fk_warn_player_id FOREIGN KEY (player_id) REFERENCES player(id),
     ADD CONSTRAINT fk_warn_mod_id FOREIGN KEY (mod_id) REFERENCES player(id);
 
--- The penality has one foreign key, player_id.
--- The key player_id reference the id in the player table.
--- This mean that each penality is associated with a player (who got the penality).
 ALTER TABLE penality
     ADD CONSTRAINT fk_penality_player_id FOREIGN KEY (player_id) REFERENCES player(id);
 
--- The friend table has two foreign keys, player_id and friend_id.
--- Both player_id and friend_id reference the id in the player table.
--- This means that each record in the friend table represents a friendship between two players.
-ALTER TABLE friend
-    ADD CONSTRAINT fk_friend_player_id FOREIGN KEY (player_id) REFERENCES player(id),
-    ADD CONSTRAINT fk_friend_id FOREIGN KEY (friend_id) REFERENCES player(id);
+ALTER TABLE user_friendship
+    ADD CONSTRAINT fk_user_friendship_player_id FOREIGN KEY (player_id) REFERENCES player(id),
+    ADD CONSTRAINT fk_user_friendship_friend_id FOREIGN KEY (friend_id) REFERENCES player(id);
 
--- The cosmetic table has one foreign key, player_id.
--- The player_id references the id in the player table.
--- This means that each cosmetic item is associated with a player (who owns the item).
-ALTER TABLE cosmetic
-    ADD CONSTRAINT fk_cosmetic_type_id FOREIGN KEY (type) REFERENCES cosmetic_type(id),
-    ADD CONSTRAINT fk_cosmetic_rarity_id FOREIGN KEY (rarity) REFERENCES cosmetic_rarity(id);
+ALTER TABLE user_cosmetic
+    ADD CONSTRAINT fk_user_cosmetic_player_id FOREIGN KEY (player_id) REFERENCES player(id),
+    ADD CONSTRAINT fk_user_cosmetic_cosmetic_id FOREIGN KEY (cosmetic_id) REFERENCES cosmetic(id);
+
+ALTER TABLE user_scenario
+    ADD CONSTRAINT fk_user_scenario_player_id FOREIGN KEY (player_id) REFERENCES player(id),
+    ADD CONSTRAINT fk_user_scenario_scenario_id FOREIGN KEY (scenario_id) REFERENCES scenario(id);
 
 ############################################
 ################# TRIGGERS #################
@@ -380,3 +315,60 @@ BEGIN
         SET MESSAGE_TEXT = 'Cannot insert past dates';
     END IF;
 END;
+
+CREATE TRIGGER set_default_scenario_price_before_insert
+BEFORE INSERT
+    ON scenario FOR EACH ROW
+BEGIN
+    IF NEW.price IS NULL THEN
+        CASE NEW.rarity
+            WHEN 'COMMON' THEN SET NEW.price = 0;
+            WHEN 'RARE' THEN SET NEW.price = 150;
+            WHEN 'EPIC' THEN SET NEW.price = 250;
+            WHEN 'LEGENDARY' THEN SET NEW.price = 1000;
+
+            WHEN 'EVENT' THEN SET NEW.price = -1; -- Set to any default value for 'EVENT'
+        END CASE;
+    END IF;
+END;
+
+CREATE TRIGGER set_default_price_before_update
+BEFORE UPDATE ON scenario
+FOR EACH ROW
+BEGIN
+   CASE NEW.rarity
+        WHEN 'COMMON' THEN SET NEW.price = 0;
+        WHEN 'RARE' THEN SET NEW.price = 150;
+        WHEN 'EPIC' THEN SET NEW.price = 250;
+        WHEN 'LEGENDARY' THEN SET NEW.price = 1000;
+
+        WHEN 'EVENT' THEN SET NEW.price = -1; -- Set to any default value for 'EVENT'
+    END CASE;
+END;
+
+DELIMITER //
+
+CREATE TRIGGER assign_free_scenarios_after_creating_new_player
+AFTER INSERT ON player
+FOR EACH ROW
+BEGIN
+    DECLARE done INT DEFAULT FALSE;
+    DECLARE scenario_id INT;
+    DECLARE scenario_cursor CURSOR FOR SELECT id FROM scenario WHERE rarity = 'COMMON';
+    DECLARE CONTINUE HANDLER FOR NOT FOUND SET done = TRUE;
+
+    OPEN scenario_cursor;
+
+    read_loop: LOOP
+        FETCH scenario_cursor INTO scenario_id;
+        IF done THEN
+            LEAVE read_loop;
+        END IF;
+        INSERT INTO user_scenario (player_id, scenario_id)
+        VALUES (NEW.id, scenario_id);
+    END LOOP;
+
+    CLOSE scenario_cursor;
+END; //
+
+DELIMITER ;
