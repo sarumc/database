@@ -20,7 +20,56 @@ CREATE TABLE IF NOT EXISTS player (
     UNIQUE (name, ip)
 );
 
-CREATE TABLE IF NOT EXISTS link (
+CREATE TABLE IF NOT EXISTS player_settings (
+    # Identification
+    player_id INT PRIMARY KEY NOT NULL,
+
+    # Settings
+    language ENUM('EN', 'FR') NULL DEFAULT 'FR',
+    scoreboard BOOLEAN NULL DEFAULT TRUE,
+    
+    friend_request BOOLEAN NULL DEFAULT TRUE,
+    friend_request_notification BOOLEAN NULL DEFAULT TRUE,
+    
+    private_message BOOLEAN NULL DEFAULT TRUE,
+    private_message_sound BOOLEAN NULL DEFAULT TRUE,
+    private_message_notification BOOLEAN NULL DEFAULT TRUE
+);
+
+CREATE TABLE IF NOT EXISTS player_stats (
+    # Identification
+    player_id INT PRIMARY KEY NOT NULL,
+    
+    # Stats
+    kills INT NULL DEFAULT 0,
+    deaths INT NULL DEFAULT 0,
+    
+    wins INT NULL DEFAULT 0,
+    losses INT NULL DEFAULT 0,
+    games_played INT NULL DEFAULT 0
+    
+    # elo INT NULL DEFAULT 0,
+    # peak_elo INT NULL DEFAULT 0,
+    # division ENUM('BRONZE', 'SILVER', 'GOLD', 'PLATINUM', 'DIAMOND', 'MASTER', 'GRANDMASTER') NULL
+);
+
+CREATE TABLE IF NOT EXISTS player_friendship (
+    # Affected players
+    player_id INT NOT NULL,
+    friend_id INT NOT NULL,
+    
+    # Friendship information
+    createdAt TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP,
+    
+    # Primary key
+    PRIMARY KEY (player_id, friend_id),
+    
+    # Check constraints
+    CHECK(player_id != friend_id)
+);
+
+
+CREATE TABLE IF NOT EXISTS player_link (
 	# Identification
     player_id INT PRIMARY KEY NOT NULL,
 
@@ -121,21 +170,6 @@ CREATE TABLE IF NOT EXISTS penality (
     expiration_date TIMESTAMP NULL
 );
 
-CREATE TABLE IF NOT EXISTS user_friendship (
-    # Affected players
-    player_id INT NOT NULL,
-    friend_id INT NOT NULL,
-
-    # Friendship information
-    createdAt TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP,
-
-    # Primary key
-    PRIMARY KEY (player_id, friend_id),
-
-    # Check constraints
-    CHECK(player_id != friend_id)
-);
-
 CREATE TABLE IF NOT EXISTS cosmetic (
     # Identification
     id INT AUTO_INCREMENT PRIMARY KEY NOT NULL,
@@ -158,7 +192,7 @@ CREATE TABLE IF NOT EXISTS cosmetic (
     CHECK (price >= 0)
 );
 
-CREATE TABLE IF NOT EXISTS user_cosmetic (
+CREATE TABLE IF NOT EXISTS player_cosmetic (
     player_id INT NOT NULL,
     cosmetic_id INT NOT NULL,
 
@@ -184,7 +218,7 @@ CREATE TABLE IF NOT EXISTS scenario (
     CHECK (price >= 0)
 );
 
-CREATE TABLE IF NOT EXISTS user_scenario (
+CREATE TABLE IF NOT EXISTS player_scenario (
     # Identification
     player_id INT NOT NULL,
     scenario_id INT NOT NULL,
@@ -192,11 +226,34 @@ CREATE TABLE IF NOT EXISTS user_scenario (
     PRIMARY KEY (player_id, scenario_id)
 );
 
+CREATE TABLE IF NOT EXISTS game (
+    # Identification
+    id INT AUTO_INCREMENT PRIMARY KEY NOT NULL,
+
+    # Game information
+    name VARCHAR(50) NOT NULL,
+    type ENUM('SOLO', 'DUO', 'UHC') NOT NULL,
+    createdAt TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP,
+
+    # Docker information
+    docker_id VARCHAR(64) NULL,
+    docker_port INT NULL,
+
+    # Game status
+    status ENUM('WAITING', 'RUNNING', 'FINISHED') NULL DEFAULT 'WAITING'
+);
+
 ############################################
 ############### FOREIGN KEYS ###############
 ############################################
 
-ALTER TABLE link
+ALTER TABLE player_settings
+    ADD CONSTRAINT fk_settings_player_id FOREIGN KEY (player_id) REFERENCES player(id);
+
+ALTER TABLE player_stats
+    ADD CONSTRAINT fk_stats_player_id FOREIGN KEY (player_id) REFERENCES player(id);
+
+ALTER TABLE player_link
     ADD CONSTRAINT fk_link_player_id FOREIGN KEY (player_id) REFERENCES player(id);
 
 ALTER TABLE ban
@@ -218,17 +275,17 @@ ALTER TABLE warn
 ALTER TABLE penality
     ADD CONSTRAINT fk_penality_player_id FOREIGN KEY (player_id) REFERENCES player(id);
 
-ALTER TABLE user_friendship
-    ADD CONSTRAINT fk_user_friendship_player_id FOREIGN KEY (player_id) REFERENCES player(id),
-    ADD CONSTRAINT fk_user_friendship_friend_id FOREIGN KEY (friend_id) REFERENCES player(id);
+ALTER TABLE player_friendship
+    ADD CONSTRAINT fk_player_friendship_player_id FOREIGN KEY (player_id) REFERENCES player(id),
+    ADD CONSTRAINT fk_player_friendship_friend_id FOREIGN KEY (friend_id) REFERENCES player(id);
 
-ALTER TABLE user_cosmetic
-    ADD CONSTRAINT fk_user_cosmetic_player_id FOREIGN KEY (player_id) REFERENCES player(id),
-    ADD CONSTRAINT fk_user_cosmetic_cosmetic_id FOREIGN KEY (cosmetic_id) REFERENCES cosmetic(id);
+ALTER TABLE player_cosmetic
+    ADD CONSTRAINT fk_player_cosmetic_player_id FOREIGN KEY (player_id) REFERENCES player(id),
+    ADD CONSTRAINT fk_player_cosmetic_cosmetic_id FOREIGN KEY (cosmetic_id) REFERENCES cosmetic(id);
 
-ALTER TABLE user_scenario
-    ADD CONSTRAINT fk_user_scenario_player_id FOREIGN KEY (player_id) REFERENCES player(id),
-    ADD CONSTRAINT fk_user_scenario_scenario_id FOREIGN KEY (scenario_id) REFERENCES scenario(id);
+ALTER TABLE player_scenario
+    ADD CONSTRAINT fk_player_scenario_player_id FOREIGN KEY (player_id) REFERENCES player(id),
+    ADD CONSTRAINT fk_player_scenario_scenario_id FOREIGN KEY (scenario_id) REFERENCES scenario(id);
 
 ############################################
 ################# TRIGGERS #################
@@ -353,7 +410,7 @@ BEGIN
             IF done THEN
                 LEAVE read_loop;
             END IF;
-            INSERT INTO user_scenario (player_id, scenario_id)
+            INSERT INTO player_scenario (player_id, scenario_id)
             VALUES (NEW.id, scenario_id);
         END LOOP;
 
@@ -382,7 +439,7 @@ BEGIN
             IF done THEN
                 LEAVE read_loop;
             END IF;
-            INSERT INTO user_scenario (player_id, scenario_id)
+            INSERT INTO player_scenario (player_id, scenario_id)
             VALUES (NEW.id, scenario_id);
         END LOOP;
 
@@ -394,15 +451,15 @@ DELIMITER ;
 
 DELIMITER //
 
-CREATE TRIGGER delete_user_scenario_after_demote_role_to_guest
+CREATE TRIGGER delete_player_scenario_after_demote_role_to_guest
 AFTER UPDATE ON player
 FOR EACH ROW
 BEGIN
     IF NEW.role IS NULL THEN
-        DELETE user_scenario
-        FROM user_scenario
-        INNER JOIN scenario ON user_scenario.scenario_id = scenario.id
-        WHERE user_scenario.player_id = NEW.id AND scenario.rarity = 'COMMON';
+        DELETE player_scenario
+        FROM player_scenario
+        INNER JOIN scenario ON player_scenario.scenario_id = scenario.id
+        WHERE player_scenario.player_id = NEW.id AND scenario.rarity = 'COMMON';
     END IF;
 END;//
 
@@ -427,7 +484,7 @@ BEGIN
             IF done THEN
                 LEAVE read_loop;
             END IF;
-            INSERT INTO user_scenario (player_id, scenario_id)
+            INSERT INTO player_scenario (player_id, scenario_id)
             VALUES (player_id, NEW.id);
         END LOOP;
 
