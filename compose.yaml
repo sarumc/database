@@ -40,7 +40,6 @@ services:
     volumes:
       - "${PWD}/backup:/backup"
       - "${PWD}/.docker/scripts/backup-sec.sh:/backup-sec.sh"
-
     # "no crontab for root" error ????
     command: /bin/sh -c "crontab -l | { cat; echo '0 0 * * * /.docker/scripts/backup-sec.sh'; } | crontab - && cron -f -L 15"
 
