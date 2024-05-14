@@ -155,7 +155,7 @@ CREATE TABLE IF NOT EXISTS warn
     CHECK (player_id != mod_id)
 );
 
-CREATE TABLE IF NOT EXISTS penality (
+CREATE TABLE IF NOT EXISTS penalty (
     # Identification
     id INT AUTO_INCREMENT PRIMARY KEY NOT NULL,
 
@@ -273,7 +273,7 @@ ALTER TABLE warn
     ADD CONSTRAINT fk_warn_mod_id FOREIGN KEY (mod_id) REFERENCES player(id);
 
 ALTER TABLE penality
-    ADD CONSTRAINT fk_penality_player_id FOREIGN KEY (player_id) REFERENCES player(id);
+    ADD CONSTRAINT fk_penalty_player_id FOREIGN KEY (player_id) REFERENCES player(id);
 
 ALTER TABLE player_friendship
     ADD CONSTRAINT fk_player_friendship_player_id FOREIGN KEY (player_id) REFERENCES player(id),
@@ -363,7 +363,7 @@ BEGIN
     END IF;
 END;
 
-CREATE TRIGGER check_penality_date
+CREATE TRIGGER check_penalty_date
 BEFORE INSERT
     ON penality FOR EACH ROW
 BEGIN
@@ -512,7 +512,7 @@ STARTS CURRENT_DATE
 DO
     DELETE FROM saru_db_mc.mute WHERE expiration_date < CURRENT_DATE;
 
-CREATE EVENT IF NOT EXISTS delete_expired_penalities
+CREATE EVENT IF NOT EXISTS delete_expired_penalties
 ON SCHEDULE EVERY 1 DAY
 STARTS CURRENT_DATE
 DO
