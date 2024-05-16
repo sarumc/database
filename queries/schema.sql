@@ -272,7 +272,7 @@ ALTER TABLE warn
     ADD CONSTRAINT fk_warn_player_id FOREIGN KEY (player_id) REFERENCES player(id),
     ADD CONSTRAINT fk_warn_mod_id FOREIGN KEY (mod_id) REFERENCES player(id);
 
-ALTER TABLE penality
+ALTER TABLE penalty
     ADD CONSTRAINT fk_penalty_player_id FOREIGN KEY (player_id) REFERENCES player(id);
 
 ALTER TABLE player_friendship
