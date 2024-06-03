@@ -74,11 +74,11 @@ CREATE TABLE IF NOT EXISTS player_link (
     player_id INT PRIMARY KEY NOT NULL,
 
     # Linked information
-	discord_name VARCHAR(25) NOT NULL,
+	discord_id VARCHAR(25) NOT NULL,
 	connected BOOLEAN NULL DEFAULT FALSE,
 
     # UC constraint
-    UNIQUE(discord_name)
+    UNIQUE(discord_id)
 );
 
 CREATE TABLE IF NOT EXISTS ban (
