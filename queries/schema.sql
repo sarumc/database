@@ -74,11 +74,11 @@ CREATE TABLE IF NOT EXISTS player_link (
     player_id INT PRIMARY KEY NOT NULL,
 
     # Linked information
-	discord_name VARCHAR(25) NOT NULL,
+	discord_id VARCHAR(25) NOT NULL,
 	connected BOOLEAN NULL DEFAULT FALSE,
 
     # UC constraint
-    UNIQUE(discord_name)
+    UNIQUE(discord_id)
 );
 
 CREATE TABLE IF NOT EXISTS ban (
@@ -272,7 +272,7 @@ ALTER TABLE warn
     ADD CONSTRAINT fk_warn_player_id FOREIGN KEY (player_id) REFERENCES player(id),
     ADD CONSTRAINT fk_warn_mod_id FOREIGN KEY (mod_id) REFERENCES player(id);
 
-ALTER TABLE penality
+ALTER TABLE penalty
     ADD CONSTRAINT fk_penalty_player_id FOREIGN KEY (player_id) REFERENCES player(id);
 
 ALTER TABLE player_friendship
