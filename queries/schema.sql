@@ -75,6 +75,7 @@ CREATE TABLE IF NOT EXISTS player_link (
 
     # Linked information
     code VARCHAR(6) NULL, # 62^6 possibilities - 56,800,235,584
+    status ENUM('N/A', 'PENDING', 'CONNECTED') NULL DEFAULT 'N/A',
 	discord_id VARCHAR(25) NOT NULL,
 	connected BOOLEAN NULL DEFAULT FALSE,
 
