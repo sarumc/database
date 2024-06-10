@@ -74,6 +74,7 @@ CREATE TABLE IF NOT EXISTS player_link (
     player_id INT PRIMARY KEY NOT NULL,
 
     # Linked information
+    code VARCHAR(6) NULL, # 62^6 possibilities - 56,800,235,584
 	discord_id VARCHAR(25) NOT NULL,
 	connected BOOLEAN NULL DEFAULT FALSE,
 
@@ -365,7 +366,7 @@ END;
 
 CREATE TRIGGER check_penalty_date
 BEFORE INSERT
-    ON penality FOR EACH ROW
+    ON penalty FOR EACH ROW
 BEGIN
     IF NEW.expiration_date < CURRENT_DATE THEN
         SIGNAL SQLSTATE '45000'
@@ -387,6 +388,17 @@ BEGIN
             WHEN 'EVENT' THEN SET NEW.price = -1; -- Set to any default value for 'EVENT'
         END CASE;
     END IF;
+END;
+
+CREATE TRIGGER generate_player_link_code_after_insert
+    AFTER INSERT ON player FOR EACH ROW
+BEGIN
+    DECLARE code CHAR(6);
+
+    SET code = SUBSTRING(MD5(RAND()), -6);
+
+    INSERT INTO player_link (player_id, code, discord_id, connected)
+    VALUES (NEW.id, code, '', FALSE);
 END;
 
 # ToDo : need to handle update on scenarios
@@ -494,6 +506,40 @@ END; //
 
 DELIMITER ;
 
+DELIMITER //
+
+CREATE PROCEDURE generateCode(IN codeLength INT)
+BEGIN
+    DECLARE charSet VARCHAR(62) DEFAULT 'azertyuiopqsdfghjklmwxcvbn1234567890AZERTYUIOPQSDFGHJKLMWXCVBN';
+    DECLARE output VARCHAR(255) DEFAULT '';
+    DECLARE i INT DEFAULT 0;
+
+    WHILE i < codeLength DO
+            SET output = CONCAT(output, SUBSTRING(charSet, FLOOR(RAND() * CHAR_LENGTH(charSet)) + 1, 1));
+            SET i = i + 1;
+        END WHILE;
+
+    SELECT output;
+END//
+
+DELIMITER ;
+
+DELIMITER //
+
+CREATE TRIGGER generate_player_link_code_after_insert
+    AFTER INSERT ON player
+    FOR EACH ROW
+BEGIN
+    DECLARE code CHAR(6);
+
+    CALL generateCode(6, @code);
+
+    INSERT INTO player_link (player_id, code, discord_id, connected)
+    VALUES (NEW.id, @code, '', FALSE);
+END;//
+
+DELIMITER ;
+
 ############################################
 ################## EVENTS ##################
 ############################################
@@ -516,4 +562,4 @@ CREATE EVENT IF NOT EXISTS delete_expired_penalties
 ON SCHEDULE EVERY 1 DAY
 STARTS CURRENT_DATE
 DO
-    DELETE FROM saru_db_mc.penality WHERE expiration_date < CURRENT_DATE;
+    DELETE FROM saru_db_mc.penalty WHERE expiration_date < CURRENT_DATE;
