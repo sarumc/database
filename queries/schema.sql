@@ -391,17 +391,6 @@ BEGIN
     END IF;
 END;
 
-CREATE TRIGGER generate_player_link_code_after_insert
-    AFTER INSERT ON player FOR EACH ROW
-BEGIN
-    DECLARE code CHAR(6);
-
-    SET code = SUBSTRING(MD5(RAND()), -6);
-
-    INSERT INTO player_link (player_id, code, discord_id, connected)
-    VALUES (NEW.id, code, '', FALSE);
-END;
-
 # ToDo : need to handle update on scenarios
 
 DELIMITER //
