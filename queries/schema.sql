@@ -290,6 +290,40 @@ ALTER TABLE player_scenario
     ADD CONSTRAINT fk_player_scenario_scenario_id FOREIGN KEY (scenario_id) REFERENCES scenario(id);
 
 ############################################
+################# INDEXES #################
+############################################
+
+CREATE INDEX idx_player_name_ip ON player(name, ip);
+CREATE INDEX idx_player_name ON player(name);
+CREATE INDEX idx_player_ip ON player(ip);
+CREATE INDEX idx_player_uuid ON player(uuid);
+CREATE INDEX idx_player_role ON player(role);
+
+CREATE INDEX idx_ban_player_id ON ban(player_id);
+CREATE INDEX idx_ban_mod_id ON ban(mod_id);
+CREATE INDEX idx_ban_expiration_date ON ban(expiration_date);
+
+CREATE INDEX idx_mute_player_id ON mute(player_id);
+CREATE INDEX idx_mute_mod_id ON mute(mod_id);
+CREATE INDEX idx_mute_expiration_date ON mute(expiration_date);
+
+CREATE INDEX idx_report_player_id ON report(player_id);
+CREATE INDEX idx_report_victim_id ON report(victim_id);
+CREATE INDEX idx_report_createdAt ON report(createdAt);
+
+CREATE INDEX idx_player_friendship_player_id ON player_friendship(player_id);
+CREATE INDEX idx_player_friendship_friend_id ON player_friendship(friend_id);
+CREATE INDEX idx_player_friendship_createdAt ON player_friendship(createdAt);
+
+CREATE INDEX idx_player_settings_player_id ON player_settings(player_id);
+CREATE INDEX idx_player_stats_player_id ON player_stats(player_id);
+
+CREATE INDEX idx_player_link_discord_id ON player_link(discord_id);
+CREATE INDEX idx_player_link_status ON player_link(status);
+CREATE INDEX idx_player_link_connected ON player_link(connected);
+CREATE INDEX idx_player_link_code ON player_link(code);
+
+############################################
 ################# TRIGGERS #################
 ############################################
 
