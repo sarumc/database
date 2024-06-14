@@ -15,6 +15,7 @@ CREATE TABLE IF NOT EXISTS player (
     name VARCHAR(50) NOT NULL,
     role ENUM('Booster', 'Partner', 'VIP', 'MVP', 'Monkey', 'Helper', 'Moderator', 'Team', 'Admin') NULL,
     banana INT NULL DEFAULT 0,
+    host INT NULL DEFAULT 1,
 
     # Unique constraints
     UNIQUE (name, ip)
