@@ -40,14 +40,5 @@ services:
     volumes:
       - "${PWD}/backup:/backup"
       - "${PWD}/.docker/scripts/backup-sec.sh:/backup-sec.sh"
-    # "no crontab for root" error ????
-    command: /bin/sh -c "crontab -l | { cat; echo '0 0 * * * /.docker/scripts/backup-sec.sh'; } | crontab - && cron -f -L 15"
-
-  # migrations:
-    # image: migrate/migrate:latest
-    # container_name: database-migrator
-    # depends_on:
-      # - database
-    # volumes:
-      # - "${PWD}/migrations:/migrations"
-    # command: migrate -path=/migrations -database=mysql://${DB_USER}:${DB_PASSWORD}@database:${DB_PORT}/${DB_NAME} up
+      - "${PWD}/.docker/scripts/crontab:/etc/crontabs/root"  # Mount crontab file
+    command: crond -f -d 8 # Start cron service
