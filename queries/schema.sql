@@ -588,3 +588,26 @@ ON SCHEDULE EVERY 1 DAY
 STARTS CURRENT_DATE
 DO
     DELETE FROM saru_db_mc.penalty WHERE expiration_date < CURRENT_DATE;
+
+CREATE PROCEDURE update_host_based_on_role()
+BEGIN
+    UPDATE player
+    SET host = CASE
+        WHEN role = 'Admin' THEN 50
+        WHEN role = 'Team' THEN 50
+        WHEN role = 'Moderator' THEN 50
+        WHEN role = 'Helper' THEN 50
+        WHEN role = 'Monkey' THEN 30
+        WHEN role = 'MVP' THEN 15
+        WHEN role = 'VIP' THEN 10
+        WHEN role = 'Partner' THEN 5
+        WHEN role = 'Booster' THEN 3
+        ELSE 1
+    END;
+END;
+
+CREATE EVENT reset_host_at_midnight
+ON SCHEDULE EVERY 1 DAY
+STARTS CURRENT_DATE + INTERVAL 1 DAY
+DO
+    CALL update_host_based_on_role();
