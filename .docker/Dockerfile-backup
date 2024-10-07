@@ -11,7 +11,7 @@ COPY .docker/scripts/backup-sec.sh /backup-sec.sh
 RUN chmod +x /backup-sec.sh
 
 # Add crontab file to schedule backup job
-COPY .docker/crontab /etc/crontabs/root
+COPY .docker/scripts/crontab /etc/crontabs/root
 
 # Start cron service
 CMD ["crond", "-f", "-d", "8"] 
