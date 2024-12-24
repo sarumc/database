@@ -1,9 +1,0 @@
-# JetBrains suite generated configuraio
-.idea/
-
-# Docker generated files
-data/
-
-# Encryption generated files
-private.key
-public.key
