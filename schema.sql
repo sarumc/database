@@ -17,7 +17,7 @@ CREATE TABLE IF NOT EXISTS player (
     host INT NULL DEFAULT 1,
 
     # Unique constraints
-    UNIQUE (name, ip)
+    UNIQUE (name)
 );
 
 CREATE TABLE IF NOT EXISTS player_settings (
@@ -292,9 +292,7 @@ ALTER TABLE player_scenario
 ################# INDEXES #################
 ############################################
 
-CREATE INDEX idx_player_name_ip ON player(name, ip);
 CREATE INDEX idx_player_name ON player(name);
-CREATE INDEX idx_player_ip ON player(ip);
 CREATE INDEX idx_player_uuid ON player(uuid);
 CREATE INDEX idx_player_role ON player(role);
 
