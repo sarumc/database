@@ -9,7 +9,6 @@ CREATE TABLE IF NOT EXISTS player (
     # Identification
     id INT AUTO_INCREMENT PRIMARY KEY NOT NULL,
     uuid VARCHAR(36) NOT NULL,
-    ip VARCHAR(15) NOT NULL,
 
     # Player Information
     name VARCHAR(50) NOT NULL,
