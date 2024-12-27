@@ -45,7 +45,6 @@ CREATE TABLE IF NOT EXISTS player_stats (
     deaths INT NULL DEFAULT 0,
     
     wins INT NULL DEFAULT 0,
-    losses INT NULL DEFAULT 0,
     games_played INT NULL DEFAULT 0
     
     # elo INT NULL DEFAULT 0,
