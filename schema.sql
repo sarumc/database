@@ -569,24 +569,6 @@ DELIMITER ;
 
 SET GLOBAL event_scheduler = ON;
 
-CREATE EVENT IF NOT EXISTS delete_expired_bans
-ON SCHEDULE EVERY 1 DAY
-STARTS CURRENT_DATE
-DO
-    DELETE FROM saru_db_mc.ban WHERE expiration_date < CURRENT_DATE;
-
-CREATE EVENT IF NOT EXISTS delete_expired_mutes
-ON SCHEDULE EVERY 1 DAY
-STARTS CURRENT_DATE
-DO
-    DELETE FROM saru_db_mc.mute WHERE expiration_date < CURRENT_DATE;
-
-CREATE EVENT IF NOT EXISTS delete_expired_penalties
-ON SCHEDULE EVERY 1 DAY
-STARTS CURRENT_DATE
-DO
-    DELETE FROM saru_db_mc.penalty WHERE expiration_date < CURRENT_DATE;
-
 CREATE PROCEDURE update_host_based_on_role()
 BEGIN
     UPDATE player
