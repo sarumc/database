@@ -388,6 +388,22 @@ BEGIN
     END IF;
 END;
 
+CREATE TRIGGER check_hierarchy_respect_onReport
+BEFORE INSERT
+    ON report FOR EACH ROW
+BEGIN
+    DECLARE reportedPlayerRank INT;
+    DECLARE reportingModRank INT;
+
+    SELECT role INTO reportedPlayerRank FROM player WHERE id = NEW.player_id;
+    SELECT role INTO reportingModRank FROM player WHERE id = NEW.mod_id;
+
+    IF reportedPlayerRank IS NOT NULL AND reportingModRank IS NOT NULL AND reportingModRank <= reportedPlayerRank THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Reporting player must have higher compared to the reported player';
+    END IF;
+END;
+
 CREATE TRIGGER check_warn_date
 BEFORE INSERT
     ON warn FOR EACH ROW
@@ -398,6 +414,22 @@ BEGIN
     END IF;
 END;
 
+CREATE TRIGGER check_hierarchy_respect_onWarn
+BEFORE INSERT
+    ON warn FOR EACH ROW
+BEGIN
+    DECLARE warnedPlayerRank INT;
+    DECLARE warningModRank INT;
+
+    SELECT role INTO warnedPlayerRank FROM player WHERE id = NEW.player_id;
+    SELECT role INTO warningModRank FROM player WHERE id = NEW.mod_id;
+
+    IF warnedPlayerRank IS NOT NULL AND warningModRank IS NOT NULL AND warningModRank <= warnedPlayerRank THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Warning player must have higher compared to the warned player';
+    END IF;
+END;
+
 CREATE TRIGGER check_penalty_date
 BEFORE INSERT
     ON penalty FOR EACH ROW
@@ -405,6 +437,22 @@ BEGIN
     IF NEW.expiration_date < CURRENT_DATE THEN
         SIGNAL SQLSTATE '45000'
         SET MESSAGE_TEXT = 'Cannot insert past dates';
+    END IF;
+END;
+
+CREATE TRIGGER check_hierarchy_respect_onPenalty
+BEFORE INSERT
+    ON penalty FOR EACH ROW
+BEGIN
+    DECLARE penaltiedPlayerRank INT;
+    DECLARE penaltingModRank INT;
+
+    SELECT role INTO penaltiedPlayerRank FROM player WHERE id = NEW.player_id;
+    SELECT role INTO penaltingModRank FROM player WHERE id = NEW.mod_id;
+
+    IF penaltiedPlayerRank IS NOT NULL AND penaltingModRank IS NOT NULL AND penaltingModRank <= penaltiedPlayerRank THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Penalting player must have higher compared to the penaltied player';
     END IF;
 END;
 
