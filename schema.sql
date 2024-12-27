@@ -388,22 +388,6 @@ BEGIN
     END IF;
 END;
 
-CREATE TRIGGER check_hierarchy_respect_onReport
-BEFORE INSERT
-    ON report FOR EACH ROW
-BEGIN
-    DECLARE reportedPlayerRank INT;
-    DECLARE reportingModRank INT;
-
-    SELECT role INTO reportedPlayerRank FROM player WHERE id = NEW.player_id;
-    SELECT role INTO reportingModRank FROM player WHERE id = NEW.mod_id;
-
-    IF reportedPlayerRank IS NOT NULL AND reportingModRank IS NOT NULL AND reportingModRank <= reportedPlayerRank THEN
-        SIGNAL SQLSTATE '45000'
-        SET MESSAGE_TEXT = 'Reporting player must have higher compared to the reported player';
-    END IF;
-END;
-
 CREATE TRIGGER check_warn_date
 BEFORE INSERT
     ON warn FOR EACH ROW
