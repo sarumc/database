@@ -1,0 +1,17 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - ft/sql
+
+jobs:
+  lint:
+    name: SQL Linter anc validator
+    runs-on: ubuntu-latest
+
+    steps:
+        - name: Sql-Lint
+          uses: Bidaya0/sql-lint-in-action@v0.0.3
+          with:
+            driver: mysql
