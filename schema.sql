@@ -6,6 +6,9 @@ CREATE TABLE player (
     role ENUM('Booster', 'Partner', 'VIP', 'MVP', 'Monkey', 'Helper', 'Moderator', 'Team', 'Admin') NULL,
     last_login    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     lang          VARCHAR(10) NOT NULL DEFAULT 'fr',
+
+    banana INT NULL DEFAULT 0,
+    host INT NULL DEFAULT 1,
 	
     INDEX idx_uuid (uuid),
     INDEX idx_name (name),
