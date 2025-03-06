@@ -37,11 +37,12 @@ CREATE TABLE player_stats (
 
 CREATE TABLE player_link (
     player_id     INT PRIMARY KEY,
+    discord_id VARCHAR(25) NOT NULL,
+
+    connected BOOLEAN NULL DEFAULT FALSE,
 	
     code VARCHAR(6) NULL, # 62^6 possibilities - 56,800,235,584
     status ENUM('N/A', 'PENDING', 'CONNECTED') NULL DEFAULT 'N/A',
-	discord_id VARCHAR(25) NOT NULL,
-	connected BOOLEAN NULL DEFAULT FALSE,
 	
     FOREIGN KEY (player_id) REFERENCES player(player_id) ON DELETE CASCADE
 );
@@ -51,10 +52,10 @@ CREATE TABLE friendship (
     friend_id    INT NOT NULL,
     since         DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 	
-    PRIMARY KEY (player1_id, player2_id),
-    FOREIGN KEY (player1_id) REFERENCES player(player_id) ON DELETE CASCADE,
-    FOREIGN KEY (player2_id) REFERENCES player(player_id) ON DELETE CASCADE,
-    INDEX idx_friendship (player1_id, player2_id)
+    PRIMARY KEY (player_id, friend_id),
+    FOREIGN KEY (player_id) REFERENCES player(player_id) ON DELETE CASCADE,
+    FOREIGN KEY (friend_id) REFERENCES player(player_id) ON DELETE CASCADE,
+    INDEX idx_friendship (player_id, friend_id)
 );
 
 CREATE TABLE ban (
