@@ -40,7 +40,7 @@ CREATE TABLE player_stats (
 
 CREATE TABLE player_link (
     player_id     INT PRIMARY KEY,
-    discord_id VARCHAR(25) NOT NULL,
+    discord_id VARCHAR(25) NULL,
 
     connected BOOLEAN NULL DEFAULT FALSE,
 	
@@ -50,10 +50,21 @@ CREATE TABLE player_link (
     FOREIGN KEY (player_id) REFERENCES player(player_id) ON DELETE CASCADE
 );
 
+CREATE TABLE friend_request (
+    sender_id    INT NOT NULL,
+    receiver_id  INT NOT NULL,
+    created_at   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    PRIMARY KEY (sender_id, receiver_id),
+    FOREIGN KEY (sender_id) REFERENCES player(player_id) ON DELETE CASCADE,
+    FOREIGN KEY (receiver_id) REFERENCES player(player_id) ON DELETE CASCADE,
+    INDEX idx_friend_request (sender_id, receiver_id)
+);
+
 CREATE TABLE friendship (
     player_id    INT NOT NULL,
     friend_id    INT NOT NULL,
-    since         DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    since        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 	
     PRIMARY KEY (player_id, friend_id),
     FOREIGN KEY (player_id) REFERENCES player(player_id) ON DELETE CASCADE,
@@ -101,5 +112,18 @@ CREATE TABLE warn (
 	
     FOREIGN KEY (player_id) REFERENCES player(player_id) ON DELETE CASCADE,
     FOREIGN KEY (staff_id) REFERENCES player(player_id),
+    INDEX idx_warn_player (player_id)
+);
+
+CREATE TABLE report (
+    report_id       INT PRIMARY KEY AUTO_INCREMENT,
+    player_id     INT NOT NULL,
+    victim_id      INT NOT NULL,
+	
+    reason        TEXT NOT NULL,
+    created_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+	
+    FOREIGN KEY (player_id) REFERENCES player(player_id) ON DELETE CASCADE,
+    FOREIGN KEY (victim_id) REFERENCES player(player_id),
     INDEX idx_warn_player (player_id)
 );
