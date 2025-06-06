@@ -2,35 +2,31 @@ CREATE TABLE player (
     player_id     INT PRIMARY KEY AUTO_INCREMENT,
     uuid          VARCHAR(36) NOT NULL UNIQUE,
     name          VARCHAR(16) NOT NULL UNIQUE,
-	
     role ENUM('Booster', 'Partner', 'VIP', 'MVP', 'Monkey', 'Helper', 'Moderator', 'Team', 'Admin') NULL,
     last_login    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     lang          VARCHAR(10) NOT NULL DEFAULT 'fr',
-
     banana INT NULL DEFAULT 0,
     host INT NULL DEFAULT 1,
-	
+
     INDEX idx_uuid (uuid),
     INDEX idx_name (name),
     INDEX idx_role (role)
 );
 
 CREATE TABLE player_settings (
-    player_id     INT PRIMARY KEY,
-	
+    player_id     INT NOT NULL,
     setting_key   VARCHAR(50) NOT NULL,
     setting_value TEXT NOT NULL,
-	
+
+    PRIMARY KEY (player_id, setting_key),
     FOREIGN KEY (player_id) REFERENCES player(player_id) ON DELETE CASCADE,
     INDEX idx_setting_key (setting_key)
 );
 
 CREATE TABLE player_stats (
     player_id     INT PRIMARY KEY,
-	
     kills         INT NOT NULL DEFAULT 0,
     deaths        INT NOT NULL DEFAULT 0,
-	
     wins          INT NOT NULL DEFAULT 0,
     games_played  INT NOT NULL DEFAULT 0,
     playtime      INT NOT NULL DEFAULT 0,
@@ -40,12 +36,10 @@ CREATE TABLE player_stats (
 
 CREATE TABLE player_link (
     player_id     INT PRIMARY KEY,
-    discord_id VARCHAR(25) NULL,
-
-    connected BOOLEAN NULL DEFAULT FALSE,
-	
-    code VARCHAR(6) NULL, # 62^6 possibilities - 56,800,235,584
-    status ENUM('N/A', 'PENDING', 'CONNECTED') NULL DEFAULT 'N/A',
+    discord_id    BIGINT UNSIGNED NULL,
+    connected     BOOLEAN NOT NULL DEFAULT FALSE,
+    code          VARCHAR(6) NULL, # 62^6 possibilities - 56,800,235,584
+    status        ENUM('N/A', 'PENDING', 'CONNECTED') NULL DEFAULT 'N/A',
 	
     FOREIGN KEY (player_id) REFERENCES player(player_id) ON DELETE CASCADE
 );
@@ -73,13 +67,12 @@ CREATE TABLE friendship (
 );
 
 CREATE TABLE ban (
-    ban_id        INT PRIMARY KEY AUTO_INCREMENT,
-    player_id     INT NOT NULL,
-    staff_id      INT NOT NULL,
-
-    reason        TEXT NOT NULL,
+    ban_id          INT PRIMARY KEY AUTO_INCREMENT,
+    player_id       INT NOT NULL,
+    staff_id        INT NOT NULL,
+    reason          TEXT NOT NULL,
     expiration_date DATETIME DEFAULT NULL,
-    created_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    created_at      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 	
     FOREIGN KEY (player_id) REFERENCES player(player_id) ON DELETE CASCADE,
     FOREIGN KEY (staff_id) REFERENCES player(player_id),
@@ -88,13 +81,12 @@ CREATE TABLE ban (
 );
 
 CREATE TABLE mute (
-    mute_id       INT PRIMARY KEY AUTO_INCREMENT,
-    player_id     INT NOT NULL,
-    staff_id      INT NOT NULL,
-	
-    reason        TEXT NOT NULL,
+    mute_id         INT PRIMARY KEY AUTO_INCREMENT,
+    player_id       INT NOT NULL,
+    staff_id        INT NOT NULL,
+    reason          TEXT NOT NULL,
     expiration_date DATETIME DEFAULT NULL,
-    created_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    created_at      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 	
     FOREIGN KEY (player_id) REFERENCES player(player_id) ON DELETE CASCADE,
     FOREIGN KEY (staff_id) REFERENCES player(player_id),
@@ -106,7 +98,6 @@ CREATE TABLE warn (
     warn_id       INT PRIMARY KEY AUTO_INCREMENT,
     player_id     INT NOT NULL,
     staff_id      INT NOT NULL,
-	
     reason        TEXT NOT NULL,
     created_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 	
@@ -116,10 +107,9 @@ CREATE TABLE warn (
 );
 
 CREATE TABLE report (
-    report_id       INT PRIMARY KEY AUTO_INCREMENT,
+    report_id     INT PRIMARY KEY AUTO_INCREMENT,
     player_id     INT NOT NULL,
-    victim_id      INT NOT NULL,
-	
+    victim_id     INT NOT NULL,
     reason        TEXT NOT NULL,
     created_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 	
