@@ -2,16 +2,20 @@ CREATE TABLE player (
     player_id     INT PRIMARY KEY AUTO_INCREMENT,
     uuid          VARCHAR(36) NOT NULL UNIQUE,
     name          VARCHAR(16) NOT NULL UNIQUE,
-    role ENUM('Booster', 'Partner', 'VIP', 'MVP', 'Monkey', 'Helper', 'Moderator', 'Team', 'Admin') NULL,
+    role          ENUM('Booster', 'Partner', 'VIP', 'MVP', 'Monkey', 'Helper', 'Moderator', 'Team', 'Admin') NULL,
     last_login    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     lang          VARCHAR(10) NOT NULL DEFAULT 'fr',
-    banana INT NULL DEFAULT 0,
-    host INT NULL DEFAULT 1,
+    banana        INT NULL DEFAULT 0,
+    host          INT NULL DEFAULT 1,
 
     INDEX idx_uuid (uuid),
     INDEX idx_name (name),
     INDEX idx_role (role)
 );
+
+ALTER TABLE player
+    ADD CONSTRAINT chk_banana_non_negative CHECK (banana >= 0),
+    ADD CONSTRAINT chk_host_non_negative CHECK (host >= 0);
 
 CREATE TABLE player_settings (
     player_id     INT NOT NULL,
@@ -34,6 +38,13 @@ CREATE TABLE player_stats (
     FOREIGN KEY (player_id) REFERENCES player(player_id) ON DELETE CASCADE
 );
 
+-- ALTER TABLE player
+--     ADD CONSTRAINT chk_kills_non_negative CHECK (kills >= 0),
+--     ADD CONSTRAINT chk_deaths_non_negative CHECK (deaths >= 0),
+--     ADD CONSTRAINT chk_wins_non_negative CHECK (wins >= 0),
+--     ADD CONSTRAINT chk_games_played_non_negative CHECK (games_played >= 0),
+--     ADD CONSTRAINT chk_playtime_non_negative CHECK (playtime >= 0);
+
 CREATE TABLE player_link (
     player_id     INT PRIMARY KEY,
     discord_id    BIGINT UNSIGNED NULL,
@@ -54,6 +65,9 @@ CREATE TABLE friend_request (
     FOREIGN KEY (receiver_id) REFERENCES player(player_id) ON DELETE CASCADE,
     INDEX idx_friend_request (sender_id, receiver_id)
 );
+
+ALTER TABLE friend_request
+    ADD CONSTRAINT chk_not_self_request CHECK (sender_id <> receiver_id);
 
 CREATE TABLE friendship (
     player_id    INT NOT NULL,
