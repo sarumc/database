@@ -7,5 +7,5 @@ podman build --build-arg USERNAME= --build-arg PASSWORD= --build-arg DATABASE= -
 
 Run
 ```
-podman run -it database:latest
+podman run -d --name mydb -p 3306:3306 database:latest
 ```
