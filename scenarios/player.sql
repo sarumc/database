@@ -54,6 +54,7 @@ UPDATE player SET banana = banana - 50 WHERE player_id = @player_id;
 
 ## TRY TO MINUS ZERO BANANA NUMBER
 UPDATE player SET banana = -1 WHERE player_id = @player_id;
+    -- CHECK CONSTRAINT
 
 ## SELECT HOSTS
 SELECT host FROM player WHERE player_id = @player_id;
@@ -72,6 +73,7 @@ SELECT * FROM friendship WHERE player_id = @player_id;
 
 ## FRIEND REQUEST TO HIMSELF
 INSERT INTO friend_request (sender_id, receiver_id) VALUES (@player_id, @player_id);
+    -- CHECK CONSTRAINT
 
 ## FRIEND REQUEST TO Player2
 ### BUT FIRST LETS CREATE PLAYER2
@@ -119,4 +121,47 @@ SELECT * FROM friendship WHERE player_id = @player1;
 ## SEE FRIENDS OF PLAYER 2
 SELECT * FROM friendship WHERE player_id = @player2;
 
-##
+## PLAYER1 WARN PLAYER2
+INSERT INTO warn (player_id, staff_id, reason) VALUES (2, 1, 'fdp');
+SELECT * FROM warn;
+
+## PLAYER 1 WARN HIMSELF
+INSERT INTO warn (player_id, staff_id, reason) VALUES (1, 1, 'Il abuse a spam');
+    -- CHECK CONSTRAINT
+
+## PLAYER2 REPORT PLAYER1
+INSERT INTO report (player_id, victim_id, reason, created_at) VALUES (1, 2, 'Cheat', CURRENT_TIMESTAMP);
+SELECT * FROM report;
+
+## PLAYER 1 REPORT HIMSELF
+INSERT INTO report (player_id, victim_id, reason) VALUES (1, 1, 'Il abuse a spam');
+    -- CHECK CONSTRAINT
+
+## PLAYER1 BAN PLAYER2
+INSERT INTO ban (player_id, staff_id, reason, expiration_date) VALUES (2, 1, 'Il abuse frr', '2025-07-31 23:59:59');
+SELECT * FROM ban;
+
+## CHECK PLAYER2 BAN
+SELECT * FROM ban WHERE player_id = 2 AND (expiration_date IS NULL OR expiration_date > CURRENT_TIMESTAMP);
+
+## REMOVE BAN
+UPDATE ban SET expiration_date = CURRENT_TIMESTAMP WHERE player_id = 2;
+
+## PLAYER1 BAN HIMSELF
+INSERT INTO ban (player_id, staff_id, reason, expiration_date) VALUES (1, 1, 'Il abuse frr', '2025-07-31 23:59:59');
+    -- CHECK CONSTRAINT
+SELECT * FROM ban;
+
+## PLAYER1 MUTE PLAYER2
+INSERT INTO mute (player_id, staff_id, reason, expiration_date) VALUES (2, 1, 'Il abuse a spam', '2025-07-31 23:59:59');
+SELECT * FROM mute;
+
+## CHECK PLAYER2 MUTE
+SELECT * FROM mute WHERE player_id = 2 AND (expiration_date IS NULL OR expiration_date > CURRENT_TIMESTAMP);
+
+## REMOVE MUTE
+UPDATE mute SET expiration_date = CURRENT_TIMESTAMP WHERE player_id = 2;
+
+## PLAYER1 MUTE HIMSELF
+INSERT INTO mute (player_id, staff_id, reason, expiration_date) VALUES (1, 1, 'Il abuse a spam', '2025-07-31 23:59:59');
+    -- CHECK CONSTRAINT
