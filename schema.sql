@@ -80,6 +80,9 @@ CREATE TABLE friendship (
     INDEX idx_friendship (player_id, friend_id)
 );
 
+ALTER TABLE friendship
+    ADD CONSTRAINT chk_not_self_friendship CHECK (player_id <> friend_id);
+
 CREATE TABLE ban (
     ban_id          INT PRIMARY KEY AUTO_INCREMENT,
     player_id       INT NOT NULL,
@@ -93,6 +96,9 @@ CREATE TABLE ban (
     INDEX idx_ban_player (player_id),
     INDEX idx_ban_expiration (expiration_date)
 );
+
+ALTER TABLE ban
+    ADD CONSTRAINT chk_ban_not_self CHECK (player_id <> staff_id);
 
 CREATE TABLE mute (
     mute_id         INT PRIMARY KEY AUTO_INCREMENT,
@@ -108,6 +114,9 @@ CREATE TABLE mute (
     INDEX idx_mute_expiration (expiration_date)
 );
 
+ALTER TABLE mute
+    ADD CONSTRAINT chk_mute_not_self CHECK (player_id <> staff_id);
+
 CREATE TABLE warn (
     warn_id       INT PRIMARY KEY AUTO_INCREMENT,
     player_id     INT NOT NULL,
@@ -120,6 +129,9 @@ CREATE TABLE warn (
     INDEX idx_warn_player (player_id)
 );
 
+ALTER TABLE warn
+    ADD CONSTRAINT chk_warn_not_self CHECK (player_id <> staff_id);
+
 CREATE TABLE report (
     report_id     INT PRIMARY KEY AUTO_INCREMENT,
     player_id     INT NOT NULL,
@@ -131,3 +143,6 @@ CREATE TABLE report (
     FOREIGN KEY (victim_id) REFERENCES player(player_id),
     INDEX idx_warn_player (player_id)
 );
+
+ALTER TABLE report
+    ADD CONSTRAINT chk_report_not_self CHECK (player_id <> victim_id);
