@@ -2,7 +2,17 @@ CREATE TABLE player (
     player_id     INT PRIMARY KEY AUTO_INCREMENT,
     uuid          VARCHAR(36) NOT NULL UNIQUE,
     name          VARCHAR(16) NOT NULL UNIQUE,
-    role          ENUM('Booster', 'Partner', 'VIP', 'MVP', 'Monkey', 'Helper', 'Moderator', 'Team', 'Admin') NULL,
+    role ENUM(
+        'Booster', 
+        'Partner', 
+        'VIP', 
+        'MVP', 
+        'Monkey', 
+        'Helper', 
+        'Moderator', 
+        'Team', 
+        'Admin'
+    ) NULL,
     last_login    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     lang          VARCHAR(10) NOT NULL DEFAULT 'fr',
     banana        INT NULL DEFAULT 0,
@@ -88,6 +98,16 @@ CREATE TABLE ban (
     player_id       INT NOT NULL,
     staff_id        INT NOT NULL,
     reason          TEXT NOT NULL,
+    type ENUM(
+        'CHEAT',
+        'GLITCH',
+        'DIRESPECTFUL BEHAVIOR',
+        'INAPPROPRIATE CONTENT',
+        'IMPERSONATION',
+        'SANCTION CIRCUMVENTION',
+        'BAN WAVE',
+        'OTHER'
+    ) NOT NULL,
     expiration_date DATETIME DEFAULT NULL,
     created_at      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 	
@@ -105,6 +125,12 @@ CREATE TABLE mute (
     player_id       INT NOT NULL,
     staff_id        INT NOT NULL,
     reason          TEXT NOT NULL,
+    type ENUM(
+        'TEXT ABUSE',
+        'VOICE ABUSE',
+        'DISRESPECTFUL BEHAVIOR',
+        'OTHER'
+    ) NOT NULL,
     expiration_date DATETIME DEFAULT NULL,
     created_at      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 	
@@ -122,6 +148,12 @@ CREATE TABLE warn (
     player_id     INT NOT NULL,
     staff_id      INT NOT NULL,
     reason        TEXT NOT NULL,
+    type ENUM(
+        'TEXT ABUSE',
+        'VOICE ABUSE',
+        'DISRESPECTFUL BEHAVIOR',
+        'OTHER'
+    ) NOT NULL,
     created_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 	
     FOREIGN KEY (player_id) REFERENCES player(player_id) ON DELETE CASCADE,
@@ -137,6 +169,16 @@ CREATE TABLE report (
     player_id     INT NOT NULL,
     victim_id     INT NOT NULL,
     reason        TEXT NOT NULL,
+    type ENUM(
+        'TEXT ABUSE',
+        'VOICE ABUSE',
+        'OFFENSIVE NAME',
+        'DISRESPECTFUL BEHAVIOR',
+        'CHEAT',
+        'GLITCH',
+        'BOTTING',
+        'OTHER'
+    ) NOT NULL,
     created_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 	
     FOREIGN KEY (player_id) REFERENCES player(player_id) ON DELETE CASCADE,
