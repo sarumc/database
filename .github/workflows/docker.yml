@@ -1,0 +1,41 @@
+name: Docker
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    name: Build and Push Podman Image
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Podman
+        uses: sudo apt-get update && sudo apt-get install -y podman
+
+      # Not really necessary here since it's already in lowercase
+      - name: Set lowercase repository name
+        id: lowercase_repo
+        run: echo "REPO_NAME=$(echo ${{ github.repository }} | tr '[:upper:]' '[:lower:]')" >> $GITHUB_ENV
+
+      - name: Login to GitHub Container Registry
+        run: echo ${{ secrets.GHCR_TOKEN }} | podman login ghcr.io --username ${{ github.actor }} --password-stdin
+
+      - name: Delete useless elements
+        run: |
+        rm -rf scenarios/
+        rm -rf .gitattributes .gitignore
+        rm -rf README.md LICENSE
+
+      - name: Build and push Podman image
+        run: |
+          podman build --format docker \
+            --build-arg USERNAME=${{ secrets.DB_USERNAME }} \
+            --build-arg PASSWORD=${{ secrets.DB_PASSWORD }} \
+            --build-arg DATABASE=${{ secrets.DB_NAME }} \
+            -t ghcr.io/${REPO_NAME}:latest .
+          podman push ghcr.io/${REPO_NAME}:latest
