@@ -28,7 +28,7 @@ jobs:
       - name: Set up Docker
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y docker
+          sudo apt-get install -y docker.io
 
       - name: Set lowercase repository name
         run: echo "REPO_NAME=$(echo '${{ github.repository }}' | tr '[:upper:]' '[:lower:]')" >> $GITHUB_ENV
