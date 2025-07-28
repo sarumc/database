@@ -10,6 +10,11 @@ jobs:
     name: Build and Push Docker Image
     runs-on: ubuntu-latest
 
+    env:
+      DB_USERNAME: ${{ secrets.DB_USERNAME }}
+      DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+      DB_NAME:     ${{ secrets.DB_NAME }}
+
     steps:
       - name: Checkout code
         uses: actions/checkout@v3
@@ -27,8 +32,8 @@ jobs:
       - name: Build and push Docker image
         run: |
           docker build \
-            --build-arg USERNAME=${{ secrets.DB_USERNAME }} \
-            --build-arg PASSWORD=${{ secrets.DB_PASSWORD }} \
-            --build-arg DATABASE=${{ secrets.DB_NAME }} \
+            --build-arg "USERNAME=$DB_USERNAME" \
+            --build-arg "PASSWORD=$DB_PASSWORD" \
+            --build-arg "DATABASE=$DB_NAME" \
             -t ghcr.io/${REPO_NAME}:latest .
           docker push ghcr.io/${REPO_NAME}:latest
