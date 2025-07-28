@@ -2,7 +2,11 @@
 
 Build
 ```
-docker build --build-arg USERNAME=<username> --build-arg PASSWORD=<pass> --build-arg DATABASE=<database_name> -t database .
+docker build \
+    --build-arg USERNAME=<username> \
+    --build-arg PASSWORD=<pass> \
+    --build-arg DATABASE=<database_name> \
+    -t database .
 ```
 
 Run
