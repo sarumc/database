@@ -26,8 +26,8 @@ jobs:
 
       - name: Delete useless elements
         run: |
-        rm -rf scenarios/
-        rm -rf .gitattributes .gitignore README.md LICENSE
+          rm -rf scenarios/
+          rm -rf .gitattributes .gitignore README.md LICENSE
 
       - name: Build and push Docker image
         run: |
