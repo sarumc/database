@@ -4,63 +4,36 @@ on:
   push:
     branches:
       - main
-  pull_request:
-    branches:
-      - main
-
-env:
-  REGISTRY: ghcr.io
 
 jobs:
   build:
     name: Build and Push Docker Image
     runs-on: ubuntu-latest
-    timeout-minutes: 30
-
-    permissions:
-      contents: read
-      packages: write
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v3
 
       - name: Set up Docker
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y docker.io
+        run: sudo apt-get update && sudo apt-get install -y docker.io
 
       - name: Set lowercase repository name
-        run: echo "REPO_NAME=$(echo '${{ github.repository }}' | tr '[:upper:]' '[:lower:]')" >> $GITHUB_ENV
+        id: lowercase_repo
+        run: echo "REPO_NAME=$(echo ${{ github.repository }} | tr '[:upper:]' '[:lower:]')" >> $GITHUB_ENV
 
       - name: Login to GitHub Container Registry
-        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ${{ env.REGISTRY }} --username ${{ github.actor }} --password-stdin
+        run: echo ${{ secrets.GHCR_TOKEN }} | docker login ghcr.io --username ${{ github.actor }} --password-stdin
 
-      - name: Clean up repository
+      - name: Delete useless elements
         run: |
-          rm -rf scenarios/ || true
-          rm -rf .gitattributes .gitignore || true
-          rm -rf README.md LICENSE || true
+        rm -rf scenarios/
+        rm -rf .gitattributes .gitignore README.md LICENSE
 
-      - name: Build Docker image
+      - name: Build and push Docker image
         run: |
-          docker build --format docker \
-            --build-arg USERNAME="${{ secrets.DB_USERNAME }}" \
-            --build-arg PASSWORD="${{ secrets.DB_PASSWORD }}" \
-            --build-arg DATABASE="${{ secrets.DB_NAME }}" \
-            -t "${{ env.REGISTRY }}/${{ env.REPO_NAME }}:latest" \
-            -t "${{ env.REGISTRY }}/${{ env.REPO_NAME }}:${{ github.sha }}" \
-          .
-
-      - name: Push images
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        run: |
-          docker push "${{ env.REGISTRY }}/${{ env.REPO_NAME }}:latest"
-          docker push "${{ env.REGISTRY }}/${{ env.REPO_NAME }}:${{ github.sha }}"
-
-      - name: Test image (optional)
-        if: github.event_name == 'pull_request'
-        run: |
-          echo "Running tests on the built image..."
-          # Add your test commands here
-          docker run --rm "${{ env.REGISTRY }}/${{ env.REPO_NAME }}:latest" --version || true
+          docker build \
+            --build-arg USERNAME=${{ secrets.DB_USERNAME }} \
+            --build-arg PASSWORD=${{ secrets.DB_PASSWORD }} \
+            --build-arg DATABASE=${{ secrets.DB_NAME }} \
+            -t ghcr.io/${REPO_NAME}:latest .
+          docker push ghcr.io/${REPO_NAME}:latest
