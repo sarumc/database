@@ -2,10 +2,10 @@
 
 Build
 ```
-podman build --build-arg USERNAME= --build-arg PASSWORD= --build-arg DATABASE= -t database .
+docker build --build-arg USERNAME=<username> --build-arg PASSWORD=<pass> --build-arg DATABASE=<database_name> -t database .
 ```
 
 Run
 ```
-podman run -d --name mydb -p 3306:3306 database:latest
+docker run -d --name mydb -p 3306:3306 database:latest
 ```
