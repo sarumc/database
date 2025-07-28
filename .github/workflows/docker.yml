@@ -13,7 +13,7 @@ env:
 
 jobs:
   build:
-    name: Build and Push Podman Image
+    name: Build and Push Docker Image
     runs-on: ubuntu-latest
     timeout-minutes: 30
 
@@ -25,16 +25,16 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Set up Podman
+      - name: Set up Docker
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y podman
+          sudo apt-get install -y docker
 
       - name: Set lowercase repository name
         run: echo "REPO_NAME=$(echo '${{ github.repository }}' | tr '[:upper:]' '[:lower:]')" >> $GITHUB_ENV
 
       - name: Login to GitHub Container Registry
-        run: echo "${{ secrets.GITHUB_TOKEN }}" | podman login ${{ env.REGISTRY }} --username ${{ github.actor }} --password-stdin
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ${{ env.REGISTRY }} --username ${{ github.actor }} --password-stdin
 
       - name: Clean up repository
         run: |
@@ -42,25 +42,25 @@ jobs:
           rm -rf .gitattributes .gitignore || true
           rm -rf README.md LICENSE || true
 
-      - name: Build Podman image
+      - name: Build Docker image
         run: |
-          podman build --format docker \
+          docker build --format docker \
             --build-arg USERNAME="${{ secrets.DB_USERNAME }}" \
             --build-arg PASSWORD="${{ secrets.DB_PASSWORD }}" \
             --build-arg DATABASE="${{ secrets.DB_NAME }}" \
             -t "${{ env.REGISTRY }}/${{ env.REPO_NAME }}:latest" \
             -t "${{ env.REGISTRY }}/${{ env.REPO_NAME }}:${{ github.sha }}" \
-            .
+          .
 
       - name: Push images
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
-          podman push "${{ env.REGISTRY }}/${{ env.REPO_NAME }}:latest"
-          podman push "${{ env.REGISTRY }}/${{ env.REPO_NAME }}:${{ github.sha }}"
+          docker push "${{ env.REGISTRY }}/${{ env.REPO_NAME }}:latest"
+          docker push "${{ env.REGISTRY }}/${{ env.REPO_NAME }}:${{ github.sha }}"
 
       - name: Test image (optional)
         if: github.event_name == 'pull_request'
         run: |
           echo "Running tests on the built image..."
           # Add your test commands here
-          podman run --rm "${{ env.REGISTRY }}/${{ env.REPO_NAME }}:latest" --version || true
+          docker run --rm "${{ env.REGISTRY }}/${{ env.REPO_NAME }}:latest" --version || true
