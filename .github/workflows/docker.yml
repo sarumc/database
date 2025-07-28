@@ -34,8 +34,8 @@ jobs:
       - name: Build and push Podman image
         run: |
           podman build --format docker \
-            --build-arg USERNAME="${{ secrets.DB_USERNAME }}" \
-            --build-arg PASSWORD="${{ secrets.DB_PASSWORD }}" \
-            --build-arg DATABASE="${{ secrets.DB_NAME }}" \
-            -t "ghcr.io/${REPO_NAME}:latest" .
+            --build-arg USERNAME=${{ secrets.DB_USERNAME }} \
+            --build-arg PASSWORD=${{ secrets.DB_PASSWORD }} \
+            --build-arg DATABASE=${{ secrets.DB_NAME }} \
+            -t ghcr.io/${REPO_NAME}:latest .
           podman push "ghcr.io/${REPO_NAME}:latest"
